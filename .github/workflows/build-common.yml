@@ -12,9 +12,6 @@ on:
       ksu:
         required: true
         type: string
-      perf:
-        required: false
-        type: boolean
       branch_1:
         required: true
         type: string
@@ -72,17 +69,9 @@ jobs:
         - ksu: _nonroot
         - ksu: ""
           susfs: _susfs
-        - ksu: _kabasu
-          susfs: _susfs
         - ksu: _ksuFork
           susfs: _susfs
-        - ksu: _ksunV3
-          susfs: ""
-        - ksu: _ksunV1
-          susfs: ""
         - ksu: _bakasu
-          susfs: ""
-        - ksu: _FinaSU
           susfs: ""
 
     name: "${{ matrix.device }}${{ matrix.ksu }}${{ matrix.susfs }}"
@@ -93,7 +82,6 @@ jobs:
           matrix.ksu == '_ksuFork' && inputs.branch_1 ||
           matrix.ksu == '_ksunV3' && inputs.branch_3 ||
           matrix.ksu == '_bakasu' && 'release-bakasu' ||
-          matrix.ksu == '_FinaSU' && 'release-bakasu' ||
           inputs.branch_1
         }}
       CLANG_VERSION: 10032024
@@ -196,9 +184,6 @@ jobs:
             "_bakasu_"|"_bakasu__susfs")
               git clone --depth=1 https://github.com/longuirom/BakaSU KernelSU
               ;;
-            "_FinaSU"|"_FinaSU__susfs")
-              git clone --depth=1 https://github.com/longuirom/FinaSU KernelSU
-              ;;
             *)
               git clone --depth=1 -b v1.1.1 https://github.com/longuirom/KernelSU-Next KernelSU
               ;;
@@ -209,12 +194,7 @@ jobs:
           cd repo
 
           # base config
-          if [ "${{ inputs.perf }}" = "true" ]; then
-            scripts/kconfig/merge_config.sh arch/arm64/configs/exynos9610-${{ matrix.device }}_defconfig arch/arm64/configs/perf_defconfig >> /dev/zero
-            make oldconfig
-          else
-            make exynos9610-${{ matrix.device }}_defconfig
-          fi
+          make exynos9610-${{ matrix.device }}_defconfig
 
           # KSU
           if [ "${{ matrix.ksu }}" = "" ]; then
@@ -245,7 +225,7 @@ jobs:
           fi
 
           # bakasu extra
-          if [[ "${{ matrix.ksu }}" = "_bakasu" || "${{ matrix.ksu }}" = "_FinaSU" ]]; then
+          if [ "${{ matrix.ksu }}" = "_bakasu" ]; then
             scripts/config -e KSU_MANUAL_HOOK_AUTO_SETUID_HOOK
             scripts/config -e KSU_MANUAL_HOOK_AUTO_INITRC_HOOK
             scripts/config -e KSU_MANUAL_HOOK_AUTO_INPUT_HOOK
@@ -312,11 +292,7 @@ jobs:
 
           AK3="$GITHUB_WORKSPACE/repo/AnyKernel3"
 
-          if [ "${{ inputs.perf }}" = "true" ]; then
-            NAME="LongPlus_${{ matrix.device }}_${{ env.TIME }}${{ matrix.ksu }}${{ matrix.susfs }}${{ inputs.prefix }}_perf"
-          else
-            NAME="LongPlus_${{ matrix.device }}_${{ env.TIME }}${{ matrix.ksu }}${{ matrix.susfs }}${{ inputs.prefix }}"
-          fi
+          NAME="LongPlus_${{ matrix.device }}_${{ env.TIME }}${{ matrix.ksu }}${{ matrix.susfs }}${{ inputs.prefix }}"
 
           echo "NAME=$NAME" >> "$GITHUB_ENV"
 
