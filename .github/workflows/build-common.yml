@@ -167,7 +167,7 @@ jobs:
 
           case "${{ matrix.ksu }}_${{ matrix.susfs }}" in
             "_ksunV1_")
-              git clone --depth=1 -b v1.1.1 https://github.com/longuirom/KernelSU-Next KernelSU
+              git clone --depth=1 -b v1.1.1-new https://github.com/longuirom/KernelSU-Next KernelSU
               ;;
             "_ksunV1__susfs")
               git clone --depth=1 -b v1.1.1-susfs1.5.11 https://github.com/longuirom/KernelSU-Next KernelSU
