@@ -416,6 +416,11 @@ jobs:
           # rm -f "$TMP_NOMOUNT"/lkm/*
           cp fs/nomount/nomount.ko "$TMP_NOMOUNT/lkm/nomount-4.14.ko"
 
+          if [ -f "$TMP_NOMOUNT/bin/lkmloader-aarch64" ] &&
+            [ ! -e "$TMP_NOMOUNT/bin/lkmloader-arm64" ]; then
+              cp "$TMP_NOMOUNT/bin/lkmloader-aarch64" "$TMP_NOMOUNT/bin/lkmloader-arm64"
+          fi
+
           (cd "$TMP_NOMOUNT" && zip -r "../${NEW_NAME}.zip" .)
           rm -rf "$TMP_NOMOUNT"
 
