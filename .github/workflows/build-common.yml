@@ -210,13 +210,12 @@ jobs:
             scripts/config -d CONFIG_KSU_SUSFS
           else
             scripts/config -e CONFIG_KSU_SUSFS
-            scripts/config -d KSU_SUSFS_ENABLE_LOG
-            
             if [ "${{ matrix.ksu }}" = "_bakasu" ]; then
               scripts/config -e KSU_SUSFS_SUS_PATH
               scripts/config -e KSU_SUSFS_SUS_MOUNT
               scripts/config -e KSU_SUSFS_SUS_KSTAT
               scripts/config -e KSU_SUSFS_SPOOF_UNAME
+              scripts/config -e KSU_SUSFS_ENABLE_LOG
               scripts/config -e KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
               scripts/config -e KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
               scripts/config -e KSU_SUSFS_OPEN_REDIRECT
