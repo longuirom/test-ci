@@ -69,6 +69,8 @@ jobs:
         - ksu: _nonroot
         - ksu: ""
           susfs: _susfs
+        - ksu: "_ksunV1"
+          susfs: "_susfs"
         - ksu: _ksuFork
           susfs: _susfs
         - ksu: _bakasu
