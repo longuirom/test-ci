@@ -267,6 +267,7 @@ jobs:
               "https://api.telegram.org/bot$BOT_TOKEN/sendDocument" \
               -F "chat_id=$CHAT_ID" \
               -F "document=@$f" \
+              -F "caption=Auto CI" \
               -o response.json
 
             cat > payload.json <<EOF
