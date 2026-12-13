@@ -184,7 +184,8 @@ jobs:
           # tmp fix
           git clone https://github.com/maxsteeel/nomount --depth 1 source
 
-          SRC=$(realpath source/*/kernel/src)
+          # SRC=$(realpath source/*/kernel/src)
+          SRC=$(realpath source/kernel/src)
 
           make \
             M="$SRC" \
