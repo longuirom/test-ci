@@ -50,7 +50,7 @@ jobs:
 
     env:
       TARGET_REF: ${{ inputs.branch }}
-      CLANG_VERSION: clang-r639965
+      CLANG_VERSION: 10032024
 
     steps:
       - name: Set timezone
