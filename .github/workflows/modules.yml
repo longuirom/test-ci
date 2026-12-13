@@ -195,6 +195,8 @@ jobs:
 
           cd pkg
           zip -qr "../out/$NAME.zip" .
+          cd ..
+          rm -rf pkg
 
       - name: Build NoMount Suite LKM
         working-directory: repo
@@ -246,6 +248,8 @@ jobs:
 
           cd pkg
           zip -qr "../out/$NAME.zip" .
+          cd ..
+          rm -rf pkg
 
       - name: Upload to Telegram
         working-directory: repo
