@@ -196,7 +196,58 @@ jobs:
           cd pkg
           zip -qr "../out/$NAME.zip" .
 
-      - name: Upload NoMount to Telegram
+      - name: Build NoMount Suite LKM
+        working-directory: repo
+        run: |
+          set -euo pipefail
+          REPO="https://github.com/Bouteillepleine/NoMount-Suite"
+
+          TAG=$(curl -fsSL -o /dev/null -w '%{url_effective}' "$REPO/releases/latest")
+          TAG="${TAG##*/}"
+
+          INDEX=2
+
+          ASSET=$(
+            curl -fsSL "$REPO/releases/expanded_assets/$TAG" |
+              grep -oE 'href="[^"]+\.zip"' |
+              cut -d'"' -f2 |
+              grep '/releases/download/' |
+              sort -u |
+              sed -n "${INDEX}p"
+          )
+
+          if [ -z "$ASSET" ]; then
+            echo "No ZIP asset found!"
+            exit 1
+          fi
+
+          curl -fL --retry 3 \
+            -o release.zip \
+            "https://github.com$ASSET"
+
+          curl -fL --retry 3 \
+            -o source.zip \
+            "$REPO/archive/refs/tags/$TAG.zip"
+
+          unzip -q source.zip -d source
+          SRC=$(realpath source/*/lkm)
+
+          make \
+            M="$SRC" \
+            CONFIG_NOMOUNT=m \
+            KCFLAGS="-Wno-unused-variable"
+
+          unzip -q release.zip -d pkg
+          mkdir -p pkg/lkm out
+
+          cp "$SRC/nomount.ko" pkg/lkm/nomount.ko
+
+          NAME="$(basename "$ASSET" .zip)_LongKernel"
+
+          cd pkg
+          zip -qr "../out/$NAME.zip" .
+
+      - name: Upload to Telegram
         working-directory: repo
         env:
           BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
