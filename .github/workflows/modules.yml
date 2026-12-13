@@ -169,11 +169,15 @@ jobs:
             -o release.zip \
             "https://github.com$ASSET"
 
-          curl -fL --retry 3 \
-            -o source.zip \
-            "$REPO/archive/refs/tags/$TAG.zip"
+          # curl -fL --retry 3 \
+          #   -o source.zip \
+          #   "$REPO/archive/refs/tags/$TAG.zip"
 
-          unzip -q source.zip -d source
+          # unzip -q source.zip -d source
+
+          # tmp fix
+          git clone https://github.com/maxsteeel/nomount --depth 1 source
+
           SRC=$(realpath source/*/kernel/src)
 
           make \
