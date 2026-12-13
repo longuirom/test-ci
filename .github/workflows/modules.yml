@@ -147,93 +147,54 @@ jobs:
         working-directory: repo
         run: |
           set -euo pipefail
+          REPO="https://github.com/maxsteeel/nomount"
 
-          REPO="maxsteeel/nomount"
+          TAG=$(curl -fsSL -o /dev/null -w '%{url_effective}' "$REPO/releases/latest")
+          TAG="${TAG##*/}"
 
-          TAG_URL=$(curl -fsSL -o /dev/null -w '%{url_effective}' \
-            "https://github.com/$REPO/releases/latest")
-
-          TAG="${TAG_URL##*/}"
-
-          URLS=$(curl -fsSL \
-            "https://github.com/$REPO/releases/expanded_assets/$TAG" |
-            grep -oE 'href="[^"]+\.zip"' |
-            sed -E 's/href="([^"]+)"/\1/' |
-            grep '/releases/download/' |
-            sed 's|^/|https://github.com/|' |
-            sort -u || true)
-
-          if [ -z "$URLS" ]; then
-            echo "No ZIP assets found in latest release!"
-            exit 1
-          fi
-
-          URL=$(printf '%s\n' "$URLS" | head -n 1)
-
-          FILE_NAME=$(basename "${URL%%\?*}")
-
-          case "$FILE_NAME" in
-            *.zip) ;;
-            *) FILE_NAME="NoMount.zip" ;;
-          esac
-
-          echo "Downloading NoMount ZIP..."
-
-          curl -fL --retry 3 \
-            -o "$FILE_NAME" "$URL"
-
-          # Setup LKM source
-          curl -fsSL \
-            https://raw.githubusercontent.com/maxsteeel/nomount/refs/heads/dev/kernel/setup.sh |
-            bash
-
-          mkdir -p fs/nomount
-
-          # Build module
-          CONFIG_NOMOUNT=m make M="$(pwd)/fs/nomount" modules
-
-          # Repack
-          TMP_NOMOUNT="tmpNoMount"
-
-          SRC_ZIP=$(find . -maxdepth 1 -name 'NoMount*.zip' -print -quit)
-
-          [ -n "$SRC_ZIP" ] || {
-            echo "NoMount ZIP not found!"
-            exit 1
-          }
-
-          NEW_NAME="$(basename "$SRC_ZIP" .zip)_LongKernel"
-
-          rm -rf "$TMP_NOMOUNT"
-          mkdir -p "$TMP_NOMOUNT"
-
-          unzip -o "$SRC_ZIP" -d "$TMP_NOMOUNT"
-
-          mkdir -p "$TMP_NOMOUNT/lkm"
-
-          cp fs/nomount/nomount.ko \
-            "$TMP_NOMOUNT/lkm/nomount-4.14.ko"
-
-          if [ -f "$TMP_NOMOUNT/bin/lkmloader-aarch64" ] &&
-            [ ! -e "$TMP_NOMOUNT/bin/lkmloader-arm64" ]; then
-              cp "$TMP_NOMOUNT/bin/lkmloader-aarch64" "$TMP_NOMOUNT/bin/lkmloader-arm64"
-          fi
-
-          (
-            cd "$TMP_NOMOUNT"
-            zip -r "../${NEW_NAME}.zip" .
+          ASSET=$(
+            curl -fsSL "$REPO/releases/expanded_assets/$TAG" |
+              grep -oE 'href="[^"]+\.zip"' |
+              grep '/releases/download/' |
+              head -n1 |
+              cut -d'"' -f2
           )
 
-          rm -rf "$TMP_NOMOUNT"
-
-          ZIP_FILE="${NEW_NAME}.zip"
-
-          [ -f "$ZIP_FILE" ] || {
-            echo "NoMount ZIP not found!"
+          if [ -z "$ASSET" ]; then
+            echo "No ZIP asset found!"
             exit 1
-          }
+          fi
 
-          echo "ZIP_FILE=$ZIP_FILE" >> "$GITHUB_ENV"
+          curl -fL --retry 3 \
+            -o release.zip \
+            "https://github.com$ASSET"
+
+          curl -fL --retry 3 \
+            -o source.zip \
+            "$REPO/archive/refs/tags/$TAG.zip"
+
+          unzip -q source.zip -d source
+          SRC=$(realpath source/*/kernel/src)
+
+          make \
+            M="$SRC" \
+            CONFIG_NOMOUNT=m \
+            KCFLAGS="-Wno-unused-variable"
+
+          unzip -q release.zip -d pkg
+          mkdir -p pkg/lkm out
+
+          cp "$SRC/nomount.ko" pkg/lkm/nomount-4.14.ko
+
+          if [ -f pkg/bin/lkmloader-aarch64 ] &&
+            [ ! -e pkg/bin/lkmloader-arm64 ]; then
+            cp pkg/bin/lkmloader-aarch64 pkg/bin/lkmloader-arm64
+          fi
+
+          NAME="$(basename "$ASSET" .zip)_LongKernel"
+
+          cd pkg
+          zip -qr "../out/$NAME.zip" .
 
       - name: Upload NoMount to Telegram
         working-directory: repo
@@ -244,28 +205,23 @@ jobs:
         run: |
           set -euo pipefail
 
-          [ -f "$ZIP_FILE" ] || {
-            echo "NoMount ZIP not found!"
-            exit 1
-          }
+          for f in out/*; do
+            echo "Uploading $f..."
 
-          echo "Uploading $ZIP_FILE to Telegram..."
+            curl -fsS -X POST \
+              "https://api.telegram.org/bot$BOT_TOKEN/sendDocument" \
+              -F "chat_id=$CHAT_ID" \
+              -F "document=@$f" \
+              -o response.json
 
-          curl -fsS -X POST \
-            "https://api.telegram.org/bot${{ env.BOT_TOKEN }}/sendDocument" \
-            -F "chat_id=${{ env.CHAT_ID }}" \
-            -F "document=@${ZIP_FILE}" \
-            -o response.json
-
-          cat > payload.json <<EOF
+            cat > payload.json <<EOF
           {
             "response": $(cat response.json),
             "sha256": ""
           }
           EOF
 
-          curl -X POST "${{ env.SAVE_FILE }}" \
-            -H "Content-Type: application/json" \
-            -d @payload.json
-
-          echo "Upload completed successfully"
+            curl -fsS -X POST "$SAVE_FILE" \
+              -H "Content-Type: application/json" \
+              -d @payload.json
+          done
