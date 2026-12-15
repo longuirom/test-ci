@@ -262,6 +262,32 @@ jobs:
           cd ..
           rm -rf pkg
 
+      - name: Build Sukisu Nova LKM
+        working-directory: repo
+        run: |
+          set -euo pipefail
+          
+          git clone --depth=1 -b lkm https://github.com/longuirom/AnyKernel3
+          git clone --depth=1 -b builtin-new https://github.com/longuirom/SukiSU-Nova
+          git fetch --tags --depth=1
+
+          LATEST_TAG=$(git tag --sort=-v:refname | head -n 1)
+          SRC=$(realpath SukiSU-Nova/kernel)
+          SRC_ANYKERNEL=$(realpath AnyKernel3)
+          NAME="Sukisu-Nova-LKM-$LATEST_TAG"
+
+          scripts/config -e KSU_TAMPER_SYSCALL_TABLE
+          scripts/config -d KSU_DISABLE_32BIT_HOOKS
+
+          make M="$SRC" CONFIG_KSU=m CONFIG_KSU=m KBUILD_MODPOST_WARN=1 2> >(grep -v 'undefined!' >&2)
+
+          cp -f "$SRC/kernelsu.ko" "$SRC_ANYKERNEL/modules/system/lib/modules"
+
+          cd AnyKernel3
+          zip -qr "../out/$NAME.zip" .
+          cd ..
+          rm -rf AnyKernel3
+
       - name: Upload to Telegram
         working-directory: repo
         env:
