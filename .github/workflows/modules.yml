@@ -289,6 +289,7 @@ jobs:
           cp -f "$SRC/kernelsu.ko" "$SRC_ANYKERNEL/modules/system/lib/modules"
 
           cd AnyKernel3
+          rm -rf ./.git
           zip -qr "../out/$NAME.zip" .
           cd ..
           rm -rf AnyKernel3
