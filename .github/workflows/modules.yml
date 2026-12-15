@@ -275,10 +275,14 @@ jobs:
           git clone --depth=1 -b builtin-new https://github.com/longuirom/SukiSU-Nova
           git fetch --tags --depth=1
 
-          LATEST_TAG=$(git tag --sort=-v:refname | head -n 1)
           SRC=$(realpath SukiSU-Nova/kernel)
           SRC_ANYKERNEL=$(realpath AnyKernel3)
           NAME="Sukisu-Nova-LKM-$LATEST_TAG"
+          
+          cd SukiSU-Nova
+          git fetch --tags --depth=1
+          LATEST_TAG=$(git tag --sort=-v:refname | head -n 1)
+          cd ../
 
           scripts/config -e KSU_TAMPER_SYSCALL_TABLE
           scripts/config -d KSU_DISABLE_32BIT_HOOKS
