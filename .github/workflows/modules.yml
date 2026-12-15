@@ -147,7 +147,11 @@ jobs:
           scripts/config -e CONFIG_ARM64_MODULE_PLTS
           make olddefconfig
 
-          make modules_prepare
+          make modules_prepare > /dev/null 2>&1
+
+          scripts/selinux/genheaders/genheaders \
+            security/selinux/flask.h \
+            security/selinux/av_permissions.h > /dev/null 2>&1
 
       - name: Build NoMount LKM
         working-directory: repo
@@ -279,6 +283,7 @@ jobs:
           scripts/config -e KSU_TAMPER_SYSCALL_TABLE
           scripts/config -d KSU_DISABLE_32BIT_HOOKS
 
+          make security/selinux/
           make M="$SRC" CONFIG_KSU=m CONFIG_KSU=m KBUILD_MODPOST_WARN=1 2> >(grep -v 'undefined!' >&2)
 
           cp -f "$SRC/kernelsu.ko" "$SRC_ANYKERNEL/modules/system/lib/modules"
