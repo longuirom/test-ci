@@ -282,6 +282,7 @@ jobs:
 
           scripts/config -e KSU_TAMPER_SYSCALL_TABLE
           scripts/config -d KSU_DISABLE_32BIT_HOOKS
+          scripts/config -d KSU_SUSFS
 
           make security/selinux/
           make M="$SRC" CONFIG_KSU=m CONFIG_KSU=m KBUILD_MODPOST_WARN=1 2> >(grep -v 'undefined!' >&2)
