@@ -277,12 +277,10 @@ jobs:
 
           SRC=$(realpath SukiSU-Nova/kernel)
           SRC_ANYKERNEL=$(realpath AnyKernel3)
-          NAME="Sukisu-Nova-LKM-$LATEST_TAG"
           
-          cd SukiSU-Nova
-          git fetch --tags --depth=1
-          LATEST_TAG=$(git tag --sort=-v:refname | head -n 1)
-          cd ../
+          git fetch --tags --depth=1 https://github.com/longuirom/SukiSU-Nova
+          LATEST_TAG=$(git ls-remote --tags --sort=-v:refname https://github.com/longuirom/SukiSU-Nova | grep -v '\^{}' | head -n 1 | sed 's|.*refs/tags/||')
+          NAME="Sukisu-Nova-LKM-$LATEST_TAG"
 
           scripts/config -e KSU_TAMPER_SYSCALL_TABLE
           scripts/config -d KSU_DISABLE_32BIT_HOOKS
