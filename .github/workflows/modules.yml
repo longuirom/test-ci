@@ -58,6 +58,11 @@ jobs:
           sudo timedatectl set-timezone Asia/Ho_Chi_Minh
           date
 
+      - name: Checkout CI scripts
+        uses: actions/checkout@v6
+        with:
+          path: ci
+
       - name: Checkout
         uses: actions/checkout@v6
         with:
@@ -153,190 +158,10 @@ jobs:
             security/selinux/flask.h \
             security/selinux/av_permissions.h > /dev/null 2>&1
 
-      - name: Build NoMount LKM
+      - name: Build all LKMs
         working-directory: repo
         run: |
-          set -euo pipefail
-          REPO="https://github.com/maxsteeel/nomount"
-
-          TAG=$(curl -fsSL -o /dev/null -w '%{url_effective}' "$REPO/releases/latest")
-          TAG="${TAG##*/}"
-
-          ASSET=$(
-            curl -fsSL "$REPO/releases/expanded_assets/$TAG" |
-              grep -oE 'href="[^"]+\.zip"' |
-              grep '/releases/download/' |
-              head -n1 |
-              cut -d'"' -f2
-          )
-
-          if [ -z "$ASSET" ]; then
-            echo "No ZIP asset found!"
-            exit 1
-          fi
-
-          curl -fL --retry 3 \
-            -o release.zip \
-            "https://github.com$ASSET"
-
-          # curl -fL --retry 3 \
-          #   -o source.zip \
-          #   "$REPO/archive/refs/tags/$TAG.zip"
-
-          # unzip -q source.zip -d source
-
-          # tmp fix
-          git clone https://github.com/maxsteeel/nomount --depth 1 source
-
-          # SRC=$(realpath source/*/kernel/src)
-          SRC=$(realpath source/kernel/src)
-
-          make \
-            M="$SRC" \
-            CONFIG_NOMOUNT=m \
-            KCFLAGS="-Wno-unused-variable"
-
-          unzip -q release.zip -d pkg
-          mkdir -p pkg/lkm out
-
-          cp "$SRC/nomount.ko" pkg/lkm/nomount-4.14.ko
-
-          if [ -f pkg/bin/lkmloader-aarch64 ] &&
-            [ ! -e pkg/bin/lkmloader-arm64 ]; then
-            cp pkg/bin/lkmloader-aarch64 pkg/bin/lkmloader-arm64
-          fi
-
-          NAME="$(basename "$ASSET" .zip)_LongKernel"
-
-          cd pkg
-          zip -qr "../out/$NAME.zip" .
-          cd ..
-          rm -rf pkg
-
-      - name: Build NoMount Suite LKM
-        working-directory: repo
-        run: |
-          set -euo pipefail
-          REPO="https://github.com/Bouteillepleine/NoMount-Suite"
-
-          TAG=$(curl -fsSL -o /dev/null -w '%{url_effective}' "$REPO/releases/latest")
-          TAG="${TAG##*/}"
-
-          INDEX=2
-
-          ASSET=$(
-            curl -fsSL "$REPO/releases/expanded_assets/$TAG" |
-              grep -oE 'href="[^"]+\.zip"' |
-              cut -d'"' -f2 |
-              grep '/releases/download/' |
-              sort -u |
-              sed -n "${INDEX}p"
-          )
-
-          if [ -z "$ASSET" ]; then
-            echo "No ZIP asset found!"
-            exit 1
-          fi
-
-          curl -fL --retry 3 \
-            -o release.zip \
-            "https://github.com$ASSET"
-
-          curl -fL --retry 3 \
-            -o source.zip \
-            "$REPO/archive/refs/tags/$TAG.zip"
-
-          unzip -q source.zip -d source
-          SRC=$(realpath source/*/lkm)
-
-          make \
-            M="$SRC" \
-            CONFIG_NOMOUNT=m \
-            KCFLAGS="-Wno-unused-variable"
-
-          unzip -q release.zip -d pkg
-          mkdir -p pkg/lkm out
-
-          cp "$SRC/nomount.ko" pkg/lkm/nomount.ko
-
-          NAME="$(basename "$ASSET" .zip)_LongKernel"
-
-          cd pkg
-          zip -qr "../out/$NAME.zip" .
-          cd ..
-          rm -rf pkg
-
-      - name: Build Sukisu Nova LKM
-        working-directory: repo
-        run: |
-          set -euo pipefail
-          
-          git clone --depth=1 -b lkm https://github.com/longuirom/AnyKernel3
-          git clone --depth=1 -b builtin-new https://github.com/longuirom/SukiSU-Nova
-          git fetch --tags --depth=1
-
-          SRC=$(realpath SukiSU-Nova/kernel)
-          SRC_ANYKERNEL=$(realpath AnyKernel3)
-          
-          git fetch --tags --depth=1 https://github.com/longuirom/SukiSU-Nova
-          LATEST_TAG=$(git ls-remote --tags --sort=-v:refname https://github.com/longuirom/SukiSU-Nova | grep -v '\^{}' | head -n 1 | sed 's|.*refs/tags/||')
-          NAME="Sukisu-Nova-LKM-$LATEST_TAG"
-
-          scripts/config -e KSU_TAMPER_SYSCALL_TABLE
-          scripts/config -d KSU_DISABLE_32BIT_HOOKS
-          scripts/config -d KSU_SUSFS
-
-          make security/selinux/
-          make M="$SRC" CONFIG_KSU=m CONFIG_KSU=m KBUILD_MODPOST_WARN=1 2> >(grep -v 'undefined!' >&2)
-
-          cp -f "$SRC/kernelsu.ko" "$SRC_ANYKERNEL/modules/system/lib/modules"
-
-          cd AnyKernel3
-          rm -rf ./.git
-          zip -qr "../out/$NAME.zip" .
-          cd ..
-          rm -rf AnyKernel3
-
-      - name: Build Ksu Fork LKM
-        working-directory: repo
-        run: |
-          set -euo pipefail
-          
-          rm -rf KernelSU
-          git clone --depth=1 -b lkm https://github.com/longuirom/AnyKernel3
-          git clone --depth=1 https://github.com/RexxSU/KernelSU
-          git fetch --tags --depth=1
-
-          SRC=$(realpath SukiSU-Nova/kernel)
-          SRC_ANYKERNEL=$(realpath AnyKernel3)
-          
-          git fetch --tags --depth=1 https://github.com/RexxSU/KernelSU
-          LATEST_TAG=$(git ls-remote --tags --sort=-v:refname https://github.com/RexxSU/KernelSU | grep -v '\^{}' | head -n 1 | sed 's|.*refs/tags/||')
-          NAME="ksuFork-LKM-$LATEST_TAG"
-
-          scripts/config -e KSU_TAMPER_SYSCALL_TABLE
-          scripts/config -d KSU_DISABLE_32BIT_HOOKS
-          scripts/config -d KSU_SUSFS
-
-          cd $SRC
-          sed -i.bak \
-            -e '21d' \
-            -e '24s/.*/static uint8_t gp_package_bitmap[gp_alloc_size];/' \
-            -e '127s/ = nullptr;/;/' \
-            downstream/ksu_fgetpriority.h
-          sed -i 's/sizeof(bitmap_buf)/sizeof(gp_package_bitmap)/; /bitmap prepared at/s|%u / %u|%u / %zu|' /home/pop/distro/kernel/RexxSU/kernel/downstream/ksu_fgetpriority.h
-          cd ../../
-          
-          make security/selinux/
-          make M="$SRC" CONFIG_KSU=m CONFIG_KSU=m KBUILD_MODPOST_WARN=1 2> >(grep -v 'undefined!' >&2)
-
-          cp -f "$SRC/kernelsu.ko" "$SRC_ANYKERNEL/modules/system/lib/modules"
-
-          cd AnyKernel3
-          rm -rf ./.git
-          zip -qr "../out/$NAME.zip" .
-          cd ..
-          rm -rf AnyKernel3
+          bash ../ci/build-lkm.sh
 
       - name: Upload to Telegram
         working-directory: repo
