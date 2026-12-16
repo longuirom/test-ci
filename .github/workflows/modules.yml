@@ -302,6 +302,7 @@ jobs:
         run: |
           set -euo pipefail
           
+          rm -rf KernelSU
           git clone --depth=1 -b lkm https://github.com/longuirom/AnyKernel3
           git clone --depth=1 -b builtin-new https://github.com/RexxSU/KernelSU
           git fetch --tags --depth=1
