@@ -227,6 +227,10 @@ build_ksu_fork() (
     -e '/bitmap prepared at/s|%u / %u|%u / %zu|' \
     "$src/downstream/ksu_fgetpriority.h"
 
+  sed -i '/pr_info("Initialized on/d' "$src/ksu.c"
+
+  sed -i '\|#include <generated/compile\.h>|d' "$src/kernel_includes.h"
+
   (
     cd "$KERNEL_ROOT"
     make security/selinux/
