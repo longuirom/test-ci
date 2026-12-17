@@ -229,10 +229,6 @@ build_ksu_fork() (
 
   (
     cd "$KERNEL_ROOT"
-    make modules_prepare > /dev/null 2>&1
-    scripts/selinux/genheaders/genheaders \
-      security/selinux/flask.h \
-      security/selinux/av_permissions.h > /dev/null 2>&1
     make security/selinux/
     make \
       M="$src" \
