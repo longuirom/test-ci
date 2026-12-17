@@ -231,6 +231,8 @@ build_ksu_fork() (
 
   sed -i '\|#include <generated/compile\.h>|d' "$src/kernel_includes.h"
 
+  sed -i '/#ifndef CONFIG_KALLSYMS_ALL/,/#endif \/\/ MODULE/{/^#define LSM_USES_BRANCH_LINK$/d;}' "$src/ksu.c"
+
   (
     cd "$KERNEL_ROOT"
     make security/selinux/
