@@ -258,7 +258,7 @@ main() {
   case "${1:-all}" in
     all)
       build_nomount
-      build_nomount_suite
+      # build_nomount_suite
       build_sukisu_nova
       build_ksu_fork
       ;;
