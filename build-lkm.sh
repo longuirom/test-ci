@@ -216,13 +216,6 @@ build_ksu_fork() (
     scripts/config -d KSU_SUSFS
   )
 
-  # tmp
-  make clean
-  make modules_prepare > /dev/null 2>&1
-  scripts/selinux/genheaders/genheaders \
-      security/selinux/flask.h \
-      security/selinux/av_permissions.h > /dev/null 2>&1
-
   sed -i.bak \
     -e '21d' \
     -e '24s/.*/static uint8_t gp_package_bitmap[gp_alloc_size];/' \
