@@ -9,6 +9,17 @@ on:
       branch:
         required: true
         type: string
+      lkm:
+        description: "LKM to build"
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - nomount
+          - nomount-suite
+          - sukisu-nova
+          - ksu-fork
 
 permissions:
   contents: read
@@ -158,10 +169,12 @@ jobs:
             security/selinux/flask.h \
             security/selinux/av_permissions.h > /dev/null 2>&1
 
-      - name: Build all LKMs
+      - name: Build all LKMs (${{ inputs.lkm }})
         working-directory: repo
+        env:
+          LKM: ${{ inputs.lkm }}
         run: |
-          bash ../ci/build-lkm.sh
+          bash ../ci/build-lkm.sh "$LKM"
 
       - name: Upload to Telegram
         working-directory: repo
