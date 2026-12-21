@@ -274,7 +274,7 @@ build_ksun3() (
 
   latest_tag="$(
     git ls-remote --tags --sort=-v:refname \
-      https://github.com/longuirom/KernelSU |
+      https://github.com/KernelSU-Next/KernelSU-Next |
       grep -v '\^{}' |
       sed -n '1p' |
       sed 's|.*refs/tags/||'
