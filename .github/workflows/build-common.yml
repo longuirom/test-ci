@@ -197,14 +197,12 @@ jobs:
 
           # base config
           make exynos9610-${{ matrix.device }}_defconfig
-          
+
           # KSU
           if [ "${{ matrix.ksu }}" = "" ]; then
             scripts/config -d CONFIG_KSU
-            scripts/config -e CONFIG_KPROBES
           else
             scripts/config -e CONFIG_KSU
-            scripts/config -d CONFIG_KPROBES
           fi
 
           # SUSFS (optional - nếu branch default rồi thì không cần)
