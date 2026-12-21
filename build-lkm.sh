@@ -253,6 +253,60 @@ build_ksu_fork() (
   )
 )
 
+build_ksun3() (
+  set -euo pipefail
+
+  local work_dir="${BUILD_DIR}/ksunv3"
+  local src
+  local anykernel_dir
+  local latest_tag
+  local name
+
+  rm -rf "$work_dir"
+  mkdir -p "$work_dir"
+  cd "$work_dir"
+
+  git clone --depth 1 -b lkm https://github.com/longuirom/AnyKernel3
+  git clone --depth 1 https://github.com/longuirom/KernelSU-Next -b legacy KernelSUN3
+
+  src="$(realpath KernelSUN3/kernel)"
+  anykernel_dir="$(realpath AnyKernel3)"
+
+  latest_tag="$(
+    git ls-remote --tags --sort=-v:refname \
+      https://github.com/longuirom/KernelSU |
+      grep -v '\^{}' |
+      sed -n '1p' |
+      sed 's|.*refs/tags/||'
+  )"
+  name="KernelSUN3-LKM-${latest_tag}"
+
+  (
+    cd "$KERNEL_ROOT"
+    scripts/config -e CONFIG_KPROBES
+    scripts/config -e CONFIG_KSU_KPROBES_HOOK
+  )
+
+  (
+    cd "$KERNEL_ROOT"
+    make security/selinux/
+    make \
+      M="$src" \
+      CONFIG_KSU=m \
+      KBUILD_MODPOST_WARN=1 \
+      2> >(grep -v 'undefined!' >&2)
+  )
+
+  mkdir -p "$anykernel_dir/modules/system/lib/modules"
+  cp -f "$src/kernelsu.ko" "$anykernel_dir/modules/system/lib/modules"
+
+  rm -rf "$anykernel_dir/.git"
+  (
+    cd "$anykernel_dir"
+    zip -qr "${OUT_DIR}/${name}.zip" .
+  )
+)
+
 main() {
   case "${1:-all}" in
     all)
@@ -260,6 +314,7 @@ main() {
       # build_nomount_suite
       build_sukisu_nova
       build_ksu_fork
+      build_ksun3
       ;;
     nomount)
       build_nomount
@@ -273,8 +328,11 @@ main() {
     ksu-fork)
       build_ksu_fork
       ;;
+    ksun3)
+      build_ksun3
+      ;;
     *)
-      echo "Usage: $0 [all|nomount|nomount-suite|sukisu-nova|ksu-fork]" >&2
+      echo "Usage: $0 [all|nomount|nomount-suite|sukisu-nova|ksu-fork|ksun3]" >&2
       exit 2
       ;;
   esac

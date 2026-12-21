@@ -20,6 +20,7 @@ on:
           - nomount-suite
           - sukisu-nova
           - ksu-fork
+          - ksun3
 
 permissions:
   contents: read
