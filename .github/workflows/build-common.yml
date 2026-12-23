@@ -75,12 +75,15 @@ jobs:
           susfs: _susfs
         - ksu: _bakasu
           susfs: ""
+        - ksu: _sukisu
+          susfs: _susfs
 
     name: "${{ matrix.device }}${{ matrix.ksu }}${{ matrix.susfs }}"
 
     env:
       TARGET_REF: >-
         ${{
+          matrix.ksu == '_sukisu' && inputs.branch_1 ||
           matrix.ksu == '_ksuFork' && inputs.branch_1 ||
           matrix.ksu == '_ksunV3' && inputs.branch_3 ||
           matrix.ksu == '_bakasu' && 'release-bakasu' ||
@@ -177,6 +180,9 @@ jobs:
             "_ksuFork_")
               git clone --depth=1 -b fork https://github.com/longuirom/KernelSU KernelSU
               ;;
+            "_sukisu_")
+              git clone --depth=1 -b builtin-new https://github.com/longuirom/SukiSU-Nova KernelSU
+              ;;
             "_ksunV3_")
               git clone --depth=1 -b legacy https://github.com/longuirom/KernelSU-Next KernelSU
               ;;
@@ -237,7 +243,7 @@ jobs:
             scripts/config -d CONFIG_KSU_TRACEPOINT_HOOK
           fi
 
-          if [ "${{ matrix.ksu }}" = "_ksuFork" ]; then
+          if [[ "${{ matrix.ksu }}" = "_ksuFork"  || "${{ matrix.ksu }}" = "_sukisu" ]]; then
             scripts/config -e KSU_TAMPER_SYSCALL_TABLE
             scripts/config -d KSU_DISABLE_32BIT_HOOKS
           fi
