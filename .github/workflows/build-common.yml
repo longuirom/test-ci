@@ -178,7 +178,7 @@ jobs:
               git clone --depth=1 -b v1.1.1-susfs1.5.11 https://github.com/longuirom/KernelSU-Next KernelSU
               ;;
             "_ksuFork_")
-              git clone --depth=1 -b fork https://github.com/longuirom/KernelSU KernelSU
+              git clone --depth=1 https://github.com/RexxSU/KernelSU KernelSU
               ;;
             "_sukisu_")
               git clone --depth=1 -b builtin-new https://github.com/longuirom/SukiSU-Nova KernelSU
@@ -246,6 +246,26 @@ jobs:
           if [[ "${{ matrix.ksu }}" = "_ksuFork"  || "${{ matrix.ksu }}" = "_sukisu" ]]; then
             scripts/config -e KSU_TAMPER_SYSCALL_TABLE
             scripts/config -d KSU_DISABLE_32BIT_HOOKS
+          fi
+
+          if [ "${{ matrix.ksu }}" = "_ksuFork" ]; then
+            src="$(realpath KernelSU/kernel)"
+            sed -i.bak \
+              -e '21d' \
+              -e '24s/.*/static uint8_t gp_package_bitmap[gp_alloc_size];/' \
+              -e '127s/ = nullptr;/;/' \
+              "$src/downstream/ksu_fgetpriority.h"
+
+            sed -i \
+              -e 's/sizeof(bitmap_buf)/sizeof(gp_package_bitmap)/' \
+              -e '/bitmap prepared at/s|%u / %u|%u / %zu|' \
+              "$src/downstream/ksu_fgetpriority.h"
+
+            sed -i '/pr_info("Initialized on/d' "$src/ksu.c"
+
+            sed -i '\|#include <generated/compile\.h>|d' "$src/kernel_includes.h"
+
+            sed -i '/#ifndef CONFIG_KALLSYMS_ALL/,/#endif \/\/ MODULE/{/^#define LSM_USES_BRANCH_LINK$/d;}' "$src/ksu.c"
           fi
           
           scripts/config --set-str CONFIG_LOCALVERSION "-LongPlus-${{ matrix.device }}"
