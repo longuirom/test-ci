@@ -17,7 +17,7 @@ on:
         options:
           - all
           - nomount
-          - noomunt_dev
+          - nomount_dev
           - nomount-suite
           - sukisu-nova
           - ksu-fork
