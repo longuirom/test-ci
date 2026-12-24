@@ -77,6 +77,54 @@ build_nomount() (
   )
 )
 
+build_nomount_dev() (
+  set -euo pipefail
+
+  local repo="https://github.com/maxsteeel/nomount"
+  local work_dir="${BUILD_DIR}/nomount"
+  local asset
+  local src
+  local name
+
+  rm -rf "$work_dir"
+  mkdir -p "$work_dir"
+  cd "$work_dir"
+
+  asset="$(latest_release_asset "$repo" 1)"
+  if [[ -z "$asset" ]]; then
+    echo "No ZIP asset found for NoMount!" >&2
+    exit 1
+  fi
+
+  curl -fL --retry 3 \
+    -o release.zip \
+    "https://github.com${asset}"
+
+  git clone --depth 1 -b dev "$repo" source
+  src="$(realpath source/kernel/src)"
+
+  make -C "$KERNEL_ROOT" \
+    M="$src" \
+    CONFIG_NOMOUNT=m \
+    KCFLAGS="-Wno-unused-variable"
+
+  unzip -q release.zip -d pkg
+  mkdir -p pkg/lkm
+
+  cp "$src/nomount.ko" pkg/lkm/nomount-4.14.ko
+
+  if [[ -f pkg/bin/lkmloader-aarch64 && ! -e pkg/bin/lkmloader-arm64 ]]; then
+    cp pkg/bin/lkmloader-aarch64 pkg/bin/lkmloader-arm64
+  fi
+
+  name="$(basename "$asset" .zip)_LongKernel"
+
+  (
+    cd pkg
+    zip -qr "${OUT_DIR}/${name}_dev.zip" .
+  )
+)
+
 build_nomount_suite() (
   set -euo pipefail
 
@@ -311,6 +359,7 @@ main() {
   case "${1:-all}" in
     all)
       build_nomount
+      build_nomount_dev
       # build_nomount_suite
       build_sukisu_nova
       build_ksu_fork
@@ -318,6 +367,9 @@ main() {
       ;;
     nomount)
       build_nomount
+      ;;
+    nomount_dev)
+      build_nomount_dev
       ;;
     nomount-suite)
       build_nomount_suite
