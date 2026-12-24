@@ -384,7 +384,7 @@ main() {
       build_ksun3
       ;;
     *)
-      echo "Usage: $0 [all|nomount|nomount-suite|sukisu-nova|ksu-fork|ksun3]" >&2
+      echo "Usage: $0 [all|nomount|nomount_dev|nomount-suite|sukisu-nova|ksu-fork|ksun3]" >&2
       exit 2
       ;;
   esac
